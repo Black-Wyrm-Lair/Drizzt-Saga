@@ -296,6 +296,21 @@ ACTION_IF GAME_IS ~BGT~ BEGIN
 	BUT_ONLY
 END
 
+// EET transition - erase the same Delayed Start journal entries when BG1 ends.
+ACTION_IF GAME_IS ~EET~ BEGIN
+<<<<<<<< .../F_DS_ClearJournal.baf
+IF
+	Global("F_DSDelayedStart","GLOBAL",1)
+THEN
+	RESPONSE #100
+		EraseJournalEntry(@10006)
+		EraseJournalEntry(@10007)
+END
+>>>>>>>>
+EXTEND_BOTTOM ~BDSODTRN.BCS~ ~.../F_DS_ClearJournal.baf~
+	USING ~DRIZZTSAGA/Language/%LANGUAGE%/%SrcFolder%/main.tra~
+END
+
 ///////////////////////////////////////////////////////////////////////////////////////////////
 //// Optional component: Creatures, Items and XP Rebalanced					  /////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////
