@@ -122,7 +122,7 @@ COPY_EXISTING ~WORLDMAP.WMP~ ~override~
    SET P5WMU_source_area_offset=0
    SET P5WMU_source_area_index = 0xffffffff
    SPRINT P5WMU_area_name ""
-   WHILE (NOT ("%P5WMU_area_name%" STRING_EQUAL_CASE "%P5WMU_src_area%") AND (P5WMU_source_area_index<P5WMU_entries_offset)) BEGIN
+   WHILE (NOT ("%P5WMU_area_name%" STRING_EQUAL_CASE "%P5WMU_src_area%") AND (P5WMU_source_area_index<P5WMU_entries_num)) BEGIN
      SET P5WMU_source_area_index = P5WMU_source_area_index + 1
      READ_ASCII (P5WMU_entries_offset + P5WMU_source_area_index*0xf0 + 0x08) P5WMU_area_name
    END
@@ -134,7 +134,7 @@ COPY_EXISTING ~WORLDMAP.WMP~ ~override~
    //*****************************************************************
    SET P5WMU_dest_area_index = 0xffffffff
    SPRINT P5WMU_area_name ""
-   WHILE (NOT ("%P5WMU_area_name%" STRING_EQUAL_CASE "%P5WMU_target_are%") AND (P5WMU_dest_area_index<P5WMU_entries_offset)) BEGIN
+   WHILE (NOT ("%P5WMU_area_name%" STRING_EQUAL_CASE "%P5WMU_target_are%") AND (P5WMU_dest_area_index<P5WMU_entries_num)) BEGIN
      SET P5WMU_dest_area_index = P5WMU_dest_area_index + 1
      READ_ASCII (P5WMU_entries_offset + P5WMU_dest_area_index*0xf0 + 0x08) P5WMU_area_name
    END
@@ -145,7 +145,7 @@ COPY_EXISTING ~WORLDMAP.WMP~ ~override~
    //*****************************************************************
    //3. determining what direction in source area's entry we will patch
    //*****************************************************************
-   PATCH_IF( P5WMU_source_area_offset>0 AND P5WMU_dest_area_index<P5WMU_entries_offset ) BEGIN
+   PATCH_IF( P5WMU_source_area_offset>0 AND P5WMU_dest_area_index<P5WMU_entries_num ) BEGIN
      SET P5WMU_links_header_offset=0
      PATCH_IF "%P5WMU_src_nwse%" STRING_EQUAL_CASE "N" BEGIN
        SET P5WMU_links_header_offset = P5WMU_source_area_offset + 0x50
