@@ -1,4 +1,20 @@
 // ---------------------------------------------------------------------------------------------------
+DEFINE_PATCH_MACRO ~DS_EET_CRE_RANDOM_TREASURE~ BEGIN
+	READ_LONG 0x2bc ds_item_offset
+	READ_LONG 0x2c0 ds_item_count
+	FOR (ds_item_index = 0; ds_item_index < ds_item_count; ds_item_index += 1) BEGIN
+		READ_ASCII (ds_item_offset + ds_item_index * 0x14) ds_item_resref
+		PATCH_IF ~%ds_item_resref%~ STRING_EQUAL_CASE ~RNDTRE02~ BEGIN
+			WRITE_ASCIIE (ds_item_offset + ds_item_index * 0x14) ~RNDTRE06~ #8
+		END ELSE PATCH_IF ~%ds_item_resref%~ STRING_EQUAL_CASE ~RNDTRE03~ BEGIN
+			WRITE_ASCIIE (ds_item_offset + ds_item_index * 0x14) ~RNDTRE07~ #8
+		END ELSE PATCH_IF ~%ds_item_resref%~ STRING_EQUAL_CASE ~RNDTRE05~ BEGIN
+			WRITE_ASCIIE (ds_item_offset + ds_item_index * 0x14) ~RNDTRE09~ #8
+		END
+	END
+END
+
+// ---------------------------------------------------------------------------------------------------
 DEFINE_ACTION_MACRO ~DS_CORE_COMPONENT~ BEGIN
 // ---------------------------------------------------------------------------------------------------
 
@@ -21,6 +37,22 @@ F_0112  value
 F_0115  value
 F_0222  value~
 	UNLESS ~F_0111~
+
+// Resource references changed when the original BG1 resources were renamed in EET.
+OUTER_SPRINT DS_SHLD08 ~%_%SHLD08~
+OUTER_SPRINT DS_SHLD02 ~%_%SHLD02~
+OUTER_SPRINT DS_LEAT07 ~%_%LEAT07~
+OUTER_SPRINT DS_SW1H09 ~%_%SW1H09~
+OUTER_SPRINT DS_SW2H07 ~%_%%BG%SW2H07~
+OUTER_SPRINT DS_SKELWA ~%_%%BG%SKELWA~
+ACTION_IF GAME_IS ~EET~ BEGIN
+	OUTER_SPRINT DS_SHLD08 ~SHLD08A~
+	OUTER_SPRINT DS_SHLD02 ~SHLD02A~
+	OUTER_SPRINT DS_LEAT07 ~LEAT07_~
+	OUTER_SPRINT DS_SW1H09 ~SW1H09_~
+	OUTER_SPRINT DS_SW2H07 ~SW2H07_~
+	OUTER_SPRINT DS_SKELWA ~SKELWA_~
+END
 
 // Determine what song IDs we're going to use
 OUTER_SET SONGID_DUNG1 = 16
@@ -69,8 +101,39 @@ ACTION_IF GAME_IS ~BGT~ AND NOT MOD_IS_INSTALLED "setup-bgtmusic.tp2" "0" BEGIN
 		  	//END
 		  END
 END ELSE
-ACTION_IF GAME_IS ~BGEE EET~ BEGIN
+ACTION_IF GAME_IS ~BGEE~ BEGIN
 	OUTER_SET SONGID_BGTHEME = 82
+END ELSE
+ACTION_IF GAME_IS ~EET~ BEGIN
+	// Official EET fallbacks; resolve dynamically so later SONGLIST changes remain valid.
+	OUTER_SET SONGID_DUNG1 = 120
+	OUTER_SET SONGID_DUNG2 = 121
+	OUTER_SET SONGID_DREAM = 111
+	OUTER_SET SONGID_BD1 = 125
+	OUTER_SET SONGID_BD2 = 126
+	OUTER_SET SONGID_BW1 = 133
+	OUTER_SET SONGID_BGTHEME = 136
+	COPY_EXISTING - ~songlist.2da~ ~override~
+		COUNT_2DA_ROWS 3 num_rows
+		FOR (row = num_rows; row > 0; row -= 1) BEGIN
+			READ_2DA_ENTRY row 0 3 song_id
+			READ_2DA_ENTRY row 2 3 mus_file
+			PATCH_IF ~%mus_file%~ STRING_EQUAL_CASE ~Dung1.mus~ BEGIN
+				SET SONGID_DUNG1 = song_id
+			END ELSE PATCH_IF ~%mus_file%~ STRING_EQUAL_CASE ~Dung2.mus~ BEGIN
+				SET SONGID_DUNG2 = song_id
+			END ELSE PATCH_IF ~%mus_file%~ STRING_EQUAL_CASE ~DREAM.mus~ BEGIN
+				SET SONGID_DREAM = song_id
+			END ELSE PATCH_IF ~%mus_file%~ STRING_EQUAL_CASE ~BD4.mus~ BEGIN
+				SET SONGID_BD1 = song_id
+			END ELSE PATCH_IF ~%mus_file%~ STRING_EQUAL_CASE ~BD5.mus~ BEGIN
+				SET SONGID_BD2 = song_id
+			END ELSE PATCH_IF ~%mus_file%~ STRING_EQUAL_CASE ~BW1.mus~ BEGIN
+				SET SONGID_BW1 = song_id
+			END ELSE PATCH_IF ~%mus_file%~ STRING_EQUAL_CASE ~BGTHEME.mus~ BEGIN
+				SET SONGID_BGTHEME = song_id
+			END
+		END
 END
 	
 COPY ~DRIZZTSAGA/ARE/F_0111.are~ ~override~
@@ -320,9 +383,9 @@ COPY ~DRIZZTSAGA/ARE/F_9191.ARE~ ~override~
 COPY ~DRIZZTSAGA/ARE/F_9292.ARE~ ~override~
 	WRITE_ASCIIE 0x19c ~%tutu_scriptg%HOULLOR~ #8
 	WRITE_ASCIIE 0x2ac ~%tutu_scriptg%HOULLOR~ #8
-	WRITE_ASCIIE 0x4cc ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x5dc ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x6ec ~%_%%BG%SKELWA~ #8
+	WRITE_ASCIIE 0x4cc ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x5dc ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x6ec ~%DS_SKELWA%~ #8
 	WRITE_ASCIIE 0xc1c ~%_%AMUL17~ #8
 	WRITE_ASCIIE 0xc30 ~%_%POTN08~ #8
 	WRITE_ASCIIE 0xc44 ~%_%POTN08~ #8
@@ -381,23 +444,23 @@ COPY ~DRIZZTSAGA/ARE/F_9797.ARE~ ~override~
 	WRITE_LONG 0x4c0 %SONGID_BW1%			// battle song id
 
 COPY ~DRIZZTSAGA/ARE/F_9898.ARE~ ~override~
-	WRITE_ASCIIE 0x19c ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x2ac ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x3bc ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x4cc ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x5dc ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x6ec ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x7fc ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x90c ~%_%%BG%SKELWA~ #8	
+	WRITE_ASCIIE 0x19c ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x2ac ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x3bc ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x4cc ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x5dc ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x6ec ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x7fc ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x90c ~%DS_SKELWA%~ #8
 	WRITE_ASCIIE 0x107c ~%tutu_scripta%MB_E02B~ #8
 	WRITE_ASCIIE 0x1084 ~%tutu_scripta%MB_E02B~ #8	
 	WRITE_ASCIIE 0x1090 ~%tutu_scripta%MB_E02B~ #8
 	WRITE_ASCIIE 0x1098 ~%tutu_scripta%MB_E02B~ #8	
-	WRITE_ASCIIE 0x112c ~%_%%BG%SKELWA~ #8
-	WRITE_ASCIIE 0x1134 ~%_%%BG%SKELWA~ #8	
-	WRITE_ASCIIE 0x113c ~%_%%BG%SKELWA~ #8	
-	WRITE_ASCIIE 0x1144 ~%_%%BG%SKELWA~ #8	
-	WRITE_ASCIIE 0x114c ~%_%%BG%SKELWA~ #8
+	WRITE_ASCIIE 0x112c ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x1134 ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x113c ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x1144 ~%DS_SKELWA%~ #8
+	WRITE_ASCIIE 0x114c ~%DS_SKELWA%~ #8
 	WRITE_ASCIIE 0x94 "%SOURCE_RES%" #8		// area script
 	WRITE_LONG 0x1054 %SONGID_DREAM%		// day song id
 	WRITE_LONG 0x1058 %SONGID_DREAM%		// night song id
@@ -746,7 +809,7 @@ COPY ~DRIZZTSAGA/CRE/F_BEARW2.cre~ ~override~
   SAY 0x1ac @398
   WRITE_ASCIIE 0x268 ~%tutu_scriptw%TASIGHT~ #8
   WRITE_ASCIIE 0x3c8 ~%_%LEAT04~ #8
-  WRITE_ASCIIE 0x3dc ~%_%SHLD08~ #8
+  WRITE_ASCIIE 0x3dc ~%DS_SHLD08%~ #8
   WRITE_ASCIIE 0x3f0 ~%_%AX1H01~ #8
     
 COPY ~DRIZZTSAGA/CRE/F_BRUENO.CRE~ ~override~
@@ -761,7 +824,7 @@ COPY ~DRIZZTSAGA/CRE/F_BRUENO.CRE~ ~override~
   SAY SELECT_COMMON1 @23
   SAY SELECT_COMMON2 @24
   SAY BIO @27
-  WRITE_ASCIIE 0x49c ~%_%SHLD02~ #8
+  WRITE_ASCIIE 0x49c ~%DS_SHLD02%~ #8
   WRITE_ASCIIE 0x4b0 ~%_%BRAC10~ #8
   WRITE_ASCIIE 0x4d8 ~%_%BOLT06~ #8
   WRITE_ASCIIE 0x4ec ~%_%POTN08~ #8
@@ -1052,13 +1115,13 @@ COPY ~DRIZZTSAGA/CRE/F_REGIS2.CRE~ ~override~
   SAY SELECT_COMMON3 @95
   SAY BIO @96  
   PATCH_IF ("%SOURCE_RES%" STRING_EQUAL_CASE "F_REGIS2") BEGIN
-    WRITE_ASCIIE 0x6f4 ~%_%LEAT07~ #8
+    WRITE_ASCIIE 0x6f4 ~%DS_LEAT07%~ #8
     WRITE_ASCIIE 0x708 ~%_%SW1H10~ #8
     WRITE_ASCIIE 0x71c ~%_%POTN08~ #8
   END ELSE BEGIN
-    WRITE_ASCIIE 0x2d4 ~%_%LEAT07~ #8
+    WRITE_ASCIIE 0x2d4 ~%DS_LEAT07%~ #8
     WRITE_ASCIIE 0x2e8 ~%_%BOOT01~ #8
-    WRITE_ASCIIE 0x2fc ~%_%SW1H09~ #8
+    WRITE_ASCIIE 0x2fc ~%DS_SW1H09%~ #8
   END
 
 COPY ~DRIZZTSAGA/CRE/F_ROBED2.CRE~ ~override~
@@ -1202,7 +1265,7 @@ COPY ~DRIZZTSAGA/CRE/F_WULFGA.CRE~ ~override~
   SAY SELECT_COMMON4 @113
   SAY 0x198 @118
   SAY BIO @119
-  WRITE_ASCIIE 0x46c ~%_%SHLD02~ #8
+  WRITE_ASCIIE 0x46c ~%DS_SHLD02%~ #8
   WRITE_ASCIIE 0x4a8 ~%_%POTN08~ #8
   WRITE_ASCIIE 0x4bc ~%_%POTN20~ #8
 
@@ -1219,7 +1282,7 @@ COPY ~DRIZZTSAGA/CRE/F_DEATHK.CRE~ ~override~
   WRITE_ASCIIE 0x260 ~%tutu_scriptw%TASIGHT~ #8
   WRITE_ASCIIE 0x408 ~%_%HELM08~ #8
   WRITE_ASCIIE 0x41c ~%_%PLAT05~ #8
-  WRITE_ASCIIE 0x444 ~%_%%BG%SW2H07~ #8
+  WRITE_ASCIIE 0x444 ~%DS_SW2H07%~ #8
 
 COPY ~DRIZZTSAGA/CRE/F_ETTIN.cre~ ~override~
   SAY NAME1 @68
@@ -1478,7 +1541,7 @@ COPY ~DRIZZTSAGA/CRE/F_WLFWGR.cre~         ~override~
 COPY_EXISTING ~%_%DEATHK1.CRE~ ~override~
 			  ~%_%DEATHK.CRE~ ~override~
     REPLACE_CRE_ITEM ~F_DEATHS~ #0 #0 #0 ~UNDROPPABLE~ ~WEAPON1~ EQUIP
-    ADD_CRE_ITEM ~%_%%BG%SW2H07~ #0 #0 #0 ~NONE~ ~INV~
+    ADD_CRE_ITEM ~%DS_SW2H07%~ #0 #0 #0 ~NONE~ ~INV~
     PATCH_IF ("%SOURCE_RES%" STRING_EQUAL_CASE EVALUATE_BUFFER "%_%DEATHK") BEGIN
     	REPLACE_CRE_ITEM ~%_%HELM08~ #0 #0 #0 ~NONE~ ~HELMET~
     	REPLACE_CRE_ITEM ~%_%PLAT05~ #0 #0 #0 ~NONE~ ~ARMOR~
@@ -2277,8 +2340,37 @@ ACTION_IF GAME_IS ~Tutu_TotSC~ BEGIN
 	BUT_ONLY
 END
 
+// EET-only fixes for references stored in binary templates rather than explicit WRITE_ASCIIE commands.
+ACTION_IF GAME_IS ~EET~ BEGIN
+	ACTION_FOR_EACH file IN F_GOBELE F_GOBLIN F_HARPY F_MEDUSA F_ORC F_WAILIN BEGIN
+		COPY_EXISTING ~%file%.CRE~ ~override~
+			LAUNCH_PATCH_MACRO ~DS_EET_CRE_RANDOM_TREASURE~
+		BUT_ONLY
+	END
+
+	COPY_EXISTING ~F_6666.ARE~ ~override~
+		READ_SHORT 0x76 ds_item_count
+		READ_LONG 0x78 ds_item_offset
+		FOR (ds_item_index = 0; ds_item_index < ds_item_count; ds_item_index += 1) BEGIN
+			READ_ASCII (ds_item_offset + ds_item_index * 0x14) ds_item_resref
+			PATCH_IF ~%ds_item_resref%~ STRING_EQUAL_CASE ~SW2H08~ BEGIN
+				WRITE_ASCIIE (ds_item_offset + ds_item_index * 0x14) ~SW2H08_~ #8
+			END
+		END
+	BUT_ONLY
+
+	ACTION_FOR_EACH file IN F_ADAGGR F_SCIM03 BEGIN
+		COPY_EXISTING ~%file%.ITM~ ~override~
+			READ_ASCII 0x10 ds_item_icon
+			PATCH_IF ~%ds_item_icon%~ STRING_EQUAL_CASE ~MISC56~ BEGIN
+				WRITE_ASCIIE 0x10 ~MISC56_~ #8
+			END
+		BUT_ONLY
+	END
+END
+
 // Make some undead monsters in BGT/Tutu properly register as undead, so Mace of Disruption can work on them
-COPY_EXISTING ~%_%%BG%SKELWA.CRE~ ~override~
+COPY_EXISTING ~%DS_SKELWA%.CRE~ ~override~
 			  ~%BG1SUMSKEL2%.CRE~ ~override~
 			  ~%BG1SUMSKEL3%.CRE~ ~override~
 	READ_BYTE 0x271 general_ids_value
@@ -2286,6 +2378,39 @@ COPY_EXISTING ~%_%%BG%SKELWA.CRE~ ~override~
 		WRITE_BYTE 0x271 4		// UNDEAD
 	END
 BUT_ONLY
+
+// Disable BG1-only joinable NPCs correctly during the EET campaign transition.
+ACTION_IF GAME_IS ~EET~ BEGIN
+	INCLUDE ~EET/other/EET_functions.tph~
+	LAF ~EET_NPC_TRANSITION~
+		INT_VAR type = 1
+		STR_VAR dv = "F_DRIZZT" override_BG1 = "F_DRIZZT" string = "@49"
+	END
+	LAF ~EET_NPC_TRANSITION~
+		INT_VAR type = 1
+		STR_VAR dv = "F_BRUENOR" override_BG1 = "F_BRUENO" string = "@22"
+	END
+	LAF ~EET_NPC_TRANSITION~
+		INT_VAR type = 1
+		STR_VAR dv = "F_CATTIBR" override_BG1 = "F_CATTIB" string = "@28"
+	END
+	LAF ~EET_NPC_TRANSITION~
+		INT_VAR type = 1
+		STR_VAR dv = "F_WULFGAR" override_BG1 = "F_WULFGA" string = "@109"
+	END
+	LAF ~EET_NPC_TRANSITION~
+		INT_VAR type = 1
+		STR_VAR dv = "F_REGIS2" override_BG1 = "F_REGIS2" string = "@89"
+	END
+	LAF ~EET_NPC_TRANSITION~
+		INT_VAR type = 1
+		STR_VAR dv = "F_ARTEMIS" override_BG1 = "F_ASSASI" string = "@2"
+	END
+	LAF ~EET_NPC_TRANSITION~
+		INT_VAR type = 1
+		STR_VAR dv = "F_JARLAXE" override_BG1 = "F_JARLAX" string = "@75"
+	END
+END
 
 // Portraits	 
 COPY_LARGE ~DRIZZTSAGA/Portraits/%SrcFolder%~ ~override~
